@@ -1,6 +1,8 @@
 import { Resend } from "resend";
 import { Lead } from "@/types/crm";
 import { DriverApplication } from "@/types/driver";
+import { G20DriverApplication } from "@/types/g20Driver";
+import { maskSSN } from "@/data/g20Codes";
 
 const apiKey = process.env.RESEND_API_KEY;
 const resend = apiKey ? new Resend(apiKey) : null;
@@ -547,6 +549,117 @@ export async function sendDriverNotificationEmail(
   } catch (err: unknown) {
     const errStr = err instanceof Error ? err.message : String(err);
     console.error("[sendDriverNotificationEmail] Error:", errStr);
+    return { success: false, error: errStr };
+  }
+}
+
+/**
+ * Sends a secure email notification to info@elmiadmc.com when a new G20 driver vetting form is submitted.
+ * Sensitive PII (SSN, Passport, A#) is intentionally masked in email and accessible only inside the CRM.
+ */
+export async function sendG20DriverNotificationEmail(
+  driver: G20DriverApplication
+): Promise<SendEmailResult> {
+  if (!resend) {
+    console.warn("[EmailService] Resend API key missing. Skipping G20 driver email notification.");
+    return { success: false, error: "Resend API key not configured" };
+  }
+
+  const fullName = [driver.firstName, driver.middleName, driver.lastName].filter(Boolean).join(" ");
+  const subject = `[ELMIA DMC • G20] New G20 Driver Vetting: ${fullName} (${driver.licenseState})`;
+  const crmUrl = `https://www.elmiadmc.com/crm/g20-drivers/${driver.id}`;
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${subject}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #e2e8f0;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #0b0f17; padding: 32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width: 620px; background-color: #111827; border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
+          <tr>
+            <td style="padding: 28px 32px; background: linear-gradient(135deg, #102a18 0%, #0b0f17 100%); border-bottom: 2px solid #61CE70;">
+              <span style="font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: #61CE70; font-weight: 700; display: block; margin-bottom: 6px;">
+                ELMIA DMC • G20 SECURITY VETTING
+              </span>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;">
+                New G20 Driver Vetting Record
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 28px 32px;">
+              <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; width: 42%; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Full Name</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; font-weight: 700; color: #ffffff; font-size: 15px;">${fullName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Location</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #e2e8f0; font-size: 14px;">${driver.city}, ${driver.state}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Citizenship</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #e2e8f0; font-size: 14px;">${driver.citizen === "Y" ? "U.S. Citizen (Y)" : "Non-U.S. Citizen (N)"} — ${driver.country}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Driver&apos;s License</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #e2e8f0; font-size: 14px; font-family: monospace;">${driver.driverLicenseNumber} (${driver.licenseState})</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">SSN (Masked)</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #cbd5e1; font-size: 14px; font-family: monospace;">${driver.ssn ? maskSSN(driver.ssn) : "Not provided"}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Passport / A#</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #cbd5e1; font-size: 14px;">${driver.passport ? "Passport Provided" : "—"} / ${driver.alienNumber ? "A# Provided" : "—"}</td>
+                </tr>
+              </table>
+
+              <p style="font-size: 12px; color: #94a3b8; margin: 0 0 24px 0; line-height: 1.5;">
+                For security compliance, full SSN, Passport, and A# values are withheld from email notifications. Open the secure CRM portal below to review documents and export the Secret Service vetting sheet.
+              </p>
+
+              <table width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="center">
+                    <a href="${crmUrl}" style="display: inline-block; background: #285735; color: #ffffff; font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; padding: 14px 32px; border-radius: 8px;">
+                      Open G20 Record in CRM →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: DEFAULT_SENDER,
+      to: [PRIMARY_RECIPIENT],
+      subject,
+      html
+    });
+
+    if (error) {
+      console.error("[sendG20DriverNotificationEmail] Resend error:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, messageId: data?.id, deliveredTo: PRIMARY_RECIPIENT };
+  } catch (err: unknown) {
+    const errStr = err instanceof Error ? err.message : String(err);
+    console.error("[sendG20DriverNotificationEmail] Error:", errStr);
     return { success: false, error: errStr };
   }
 }

@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Trash2,
   Car,
-  Archive
+  Archive,
+  ShieldCheck
 } from "lucide-react";
 
 interface NavSubItem {
@@ -42,6 +43,7 @@ export default function CRMSidebar() {
     contactsArchive: 0,
     drivers: 0,
     driversArchive: 0,
+    g20Drivers: 0,
   });
 
   // Fetch record counts for sidebar badges
@@ -50,9 +52,10 @@ export default function CRMSidebar() {
 
     async function fetchCounts() {
       try {
-        const [leadsRes, driversRes] = await Promise.all([
+        const [leadsRes, driversRes, g20Res] = await Promise.all([
           fetch("/api/crm/leads", { cache: "no-store" }),
-          fetch(`/api/crm/drivers?t=${Date.now()}`, { cache: "no-store" })
+          fetch(`/api/crm/drivers?t=${Date.now()}`, { cache: "no-store" }),
+          fetch(`/api/crm/g20-drivers?t=${Date.now()}`, { cache: "no-store" })
         ]);
 
         let pCount = 0;
@@ -61,6 +64,7 @@ export default function CRMSidebar() {
         let cArch = 0;
         let dCount = 0;
         let dArch = 0;
+        let g20Count = 0;
 
         if (leadsRes.ok) {
           const lData = await leadsRes.json();
@@ -92,6 +96,13 @@ export default function CRMSidebar() {
           }
         }
 
+        if (g20Res.ok) {
+          const gData = await g20Res.json();
+          if (Array.isArray(gData.drivers)) {
+            g20Count = gData.drivers.length;
+          }
+        }
+
         if (isMounted) {
           setCounts({
             proposals: pCount,
@@ -100,6 +111,7 @@ export default function CRMSidebar() {
             contactsArchive: cArch,
             drivers: dCount,
             driversArchive: dArch,
+            g20Drivers: g20Count,
           });
         }
       } catch (e) {
@@ -181,6 +193,12 @@ export default function CRMSidebar() {
       children: [
         { name: `Archive (${counts.driversArchive})`, href: "/crm/drivers/archive" }
       ]
+    },
+    {
+      name: `G20 Drivers (${counts.g20Drivers})`,
+      shortName: "G20 Drivers",
+      href: "/crm/g20-drivers",
+      icon: ShieldCheck
     },
     { name: "Trash", shortName: "Trash", href: "/crm/trash", icon: Trash2 },
     { name: "Settings", shortName: "Settings", href: "/crm/settings", icon: Settings },
