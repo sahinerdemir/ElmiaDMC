@@ -112,7 +112,7 @@ export default function CRMG20DriversPage() {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  const handleExport = (format: "xls" | "csv") => {
+  const handleExport = (format: "xlsx" | "csv") => {
     const statusParam = statusFilter !== "all" ? `&status=${statusFilter}` : "&status=active";
     window.location.href = `/api/crm/g20-drivers/export?format=${format}${statusParam}`;
   };
@@ -202,7 +202,7 @@ export default function CRMG20DriversPage() {
 
           <button
             type="button"
-            onClick={() => handleExport("xls")}
+            onClick={() => handleExport("xlsx")}
             className="inline-flex items-center px-4 py-2 rounded-xl bg-[#285735] hover:bg-[#1e4329] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5" />

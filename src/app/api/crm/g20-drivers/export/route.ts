@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllG20Drivers } from "@/lib/g20-drivers-storage";
-import { generateG20DriversExcelXML, generateG20DriversCSV } from "@/lib/g20-drivers-export";
+import { generateG20DriversXLSX, generateG20DriversCSV } from "@/lib/g20-drivers-export";
 
 const VALID_TOKEN = "elmia_authenticated_session_token_2026";
 const AUTH_COOKIE_NAME = "elmia_crm_session";
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const format = searchParams.get("format") || "xls"; // "xls" or "csv"
+    const format = searchParams.get("format") || "xlsx"; // "xlsx" or "csv"
     const filterStatus = searchParams.get("status");
 
     let drivers = await getAllG20Drivers();
@@ -45,17 +45,17 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="g20-secret-service-roster-${dateStr}.csv"`
+          "Content-Disposition": `attachment; filename="g20-drivers-roster-${dateStr}.csv"`
         }
       });
     }
 
-    const xmlData = generateG20DriversExcelXML(drivers);
-    return new NextResponse(xmlData, {
+    const xlsxBuffer = await generateG20DriversXLSX(drivers);
+    return new NextResponse(new Uint8Array(xlsxBuffer), {
       status: 200,
       headers: {
-        "Content-Type": "application/vnd.ms-excel; charset=utf-8",
-        "Content-Disposition": `attachment; filename="g20-secret-service-roster-${dateStr}.xls"`
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="g20-drivers-roster-${dateStr}.xlsx"`
       }
     });
   } catch (error) {

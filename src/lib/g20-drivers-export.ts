@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { G20DriverApplication } from "@/types/g20Driver";
 
 /**
@@ -20,6 +21,8 @@ const USSS_HEADERS = [
   "Passport",
   "A#"
 ];
+
+const USSS_COLUMN_WIDTHS = [16, 16, 14, 14, 14, 10, 11, 10, 18, 9, 9, 18, 14, 16, 16];
 
 function cleanSSN(ssn?: string): string {
   if (!ssn) return "";
@@ -63,88 +66,71 @@ export function generateG20DriversCSV(drivers: G20DriverApplication[]): string {
 }
 
 /**
- * Generates an Excel XML Spreadsheet (.xls) strictly matching the 15-column Secret Service template.
- * All cells are typed as String so leading zeros in SSN / License# / A# are never stripped by Excel.
+ * Generates a genuine OOXML Excel workbook (.xlsx) strictly matching the 15-column Secret Service template.
+ * All cells are explicitly formatted as Text ('@') so leading zeros in SSN / License# / A# are preserved.
  */
-export function generateG20DriversExcelXML(drivers: G20DriverApplication[]): string {
-  const sanitize = (val: unknown) => {
-    if (val === null || val === undefined) return "";
-    return String(val)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&apos;");
-  };
+export async function generateG20DriversXLSX(
+  drivers: G20DriverApplication[]
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "ELMIA DMC";
+  workbook.created = new Date();
 
-  const rowsXml = drivers
-    .map((d) => {
-      const cells = [
-        d.lastName,
-        d.firstName,
-        d.middleName || "",
-        d.dob,
-        cleanSSN(d.ssn),
-        d.citizen,
-        d.country,
-        d.gender,
-        d.city,
-        d.state,
-        d.driver || "Y",
-        d.driverLicenseNumber,
-        d.licenseState,
-        d.passport || "",
-        d.alienNumber || ""
-      ];
-      return `
-      <Row>
-        ${cells.map((c) => `<Cell><Data ss:Type="String">${sanitize(c)}</Data></Cell>`).join("\n        ")}
-      </Row>`;
-    })
-    .join("");
+  const sheet = workbook.addWorksheet("G20 Vetting Roster");
 
-  const headerCells = USSS_HEADERS.map(
-    (h) => `<Cell ss:StyleID="Header"><Data ss:Type="String">${sanitize(h)}</Data></Cell>`
-  ).join("\n        ");
+  sheet.columns = USSS_HEADERS.map((header, idx) => ({
+    header,
+    key: `col_${idx}`,
+    width: USSS_COLUMN_WIDTHS[idx] || 15
+  }));
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-  xmlns:o="urn:schemas-microsoft-com:office:office"
-  xmlns:x="urn:schemas-microsoft-com:office:excel"
-  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
-  xmlns:html="http://www.w3.org/TR/REC-html40">
-  <Styles>
-    <Style ss:ID="Header">
-      <Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="11" ss:FontName="Segoe UI"/>
-      <Interior ss:Color="#1a3822" ss:Pattern="Solid"/>
-      <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-      <Borders>
-        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#000000"/>
-      </Borders>
-    </Style>
-  </Styles>
-  <Worksheet ss:Name="G20 Vetting Roster">
-    <Table>
-      <Column ss:Width="110"/>
-      <Column ss:Width="110"/>
-      <Column ss:Width="95"/>
-      <Column ss:Width="95"/>
-      <Column ss:Width="105"/>
-      <Column ss:Width="65"/>
-      <Column ss:Width="75"/>
-      <Column ss:Width="65"/>
-      <Column ss:Width="115"/>
-      <Column ss:Width="60"/>
-      <Column ss:Width="60"/>
-      <Column ss:Width="125"/>
-      <Column ss:Width="90"/>
-      <Column ss:Width="110"/>
-      <Column ss:Width="110"/>
-      <Row ss:Height="24">
-        ${headerCells}
-      </Row>${rowsXml}
-    </Table>
-  </Worksheet>
-</Workbook>`;
+  // Style header row
+  const headerRow = sheet.getRow(1);
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11, name: "Calibri" };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1A3822" }
+    };
+    cell.alignment = { vertical: "middle", horizontal: "center" };
+    cell.border = {
+      bottom: { style: "thin", color: { argb: "FF000000" } }
+    };
+  });
+
+  // Add data rows as explicit text strings
+  for (const d of drivers) {
+    const rowValues = [
+      d.lastName || "",
+      d.firstName || "",
+      d.middleName || "",
+      d.dob || "",
+      cleanSSN(d.ssn),
+      d.citizen || "",
+      d.country || "",
+      d.gender || "",
+      d.city || "",
+      d.state || "",
+      d.driver || "Y",
+      d.driverLicenseNumber || "",
+      d.licenseState || "",
+      d.passport || "",
+      d.alienNumber || ""
+    ];
+
+    const row = sheet.addRow(rowValues);
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.numFmt = "@";
+      cell.font = { size: 11, name: "Calibri" };
+      cell.alignment = { vertical: "middle", horizontal: "left" };
+    });
+  }
+
+  // Freeze header row
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
 }

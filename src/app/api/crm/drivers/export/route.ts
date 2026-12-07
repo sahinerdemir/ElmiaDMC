@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllDrivers } from "@/lib/drivers-storage";
-import { generateDriversExcelXML, generateDriversCSV } from "@/lib/drivers-export";
+import { generateDriversXLSX, generateDriversCSV } from "@/lib/drivers-export";
 
 const VALID_TOKEN = "elmia_authenticated_session_token_2026";
 const AUTH_COOKIE_NAME = "elmia_crm_session";
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const format = searchParams.get("format") || "xls"; // "xls" or "csv"
+    const format = searchParams.get("format") || "xlsx";
     const filterStatus = searchParams.get("status");
 
     let drivers = await getAllDrivers();
@@ -48,13 +48,12 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Default to Excel XML workbook format (.xls)
-    const xmlData = generateDriversExcelXML(drivers);
-    return new NextResponse(xmlData, {
+    const xlsxBuffer = await generateDriversXLSX(drivers);
+    return new NextResponse(new Uint8Array(xlsxBuffer), {
       status: 200,
       headers: {
-        "Content-Type": "application/vnd.ms-excel; charset=utf-8",
-        "Content-Disposition": `attachment; filename="elmia-drivers-${dateStr}.xls"`
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="elmia-drivers-${dateStr}.xlsx"`
       }
     });
   } catch (error) {
