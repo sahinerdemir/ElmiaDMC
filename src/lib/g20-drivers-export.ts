@@ -19,10 +19,11 @@ const USSS_HEADERS = [
   "Driver_License#",
   "License_State",
   "Passport",
-  "A#"
+  "A#",
+  "Phone"
 ];
 
-const USSS_COLUMN_WIDTHS = [16, 16, 14, 14, 14, 10, 11, 10, 18, 9, 9, 18, 14, 16, 16];
+const USSS_COLUMN_WIDTHS = [16, 16, 14, 14, 14, 10, 11, 10, 18, 9, 9, 18, 14, 16, 16, 17];
 
 function cleanSSN(ssn?: string): string {
   if (!ssn) return "";
@@ -58,7 +59,8 @@ export function generateG20DriversCSV(drivers: G20DriverApplication[]): string {
       escapeCSVField(d.driverLicenseNumber),
       escapeCSVField(d.licenseState),
       escapeCSVField(d.passport || ""),
-      escapeCSVField(d.alienNumber || "")
+      escapeCSVField(d.alienNumber || ""),
+      escapeCSVField(d.phone || "")
     ].join(",")
   );
 
@@ -117,7 +119,8 @@ export async function generateG20DriversXLSX(
       d.driverLicenseNumber || "",
       d.licenseState || "",
       d.passport || "",
-      d.alienNumber || ""
+      d.alienNumber || "",
+      d.phone || ""
     ];
 
     const row = sheet.addRow(rowValues);
