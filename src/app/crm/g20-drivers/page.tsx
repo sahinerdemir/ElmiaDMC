@@ -15,7 +15,8 @@ import {
   Check,
   X,
   CreditCard,
-  Save
+  Save,
+  Pencil
 } from "lucide-react";
 import { G20DriverApplication, G20DriverStatus } from "@/types/g20Driver";
 
@@ -39,7 +40,8 @@ export default function CRMG20DriversPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<G20DriverStatus | "all">("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [phoneDrafts, setPhoneDrafts] = useState<Record<string, string>>({});
+  const [editingPhoneId, setEditingPhoneId] = useState<string | null>(null);
+  const [editingPhoneValue, setEditingPhoneValue] = useState<string>("");
   const [savingPhoneId, setSavingPhoneId] = useState<string | null>(null);
   const [savedPhoneId, setSavedPhoneId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -52,13 +54,6 @@ export default function CRMG20DriversPage() {
       const data = await res.json();
       if (data.success && Array.isArray(data.drivers)) {
         setDrivers(data.drivers);
-        setPhoneDrafts((prev) => {
-          const next: Record<string, string> = {};
-          data.drivers.forEach((d: G20DriverApplication) => {
-            next[d.id] = prev[d.id] !== undefined ? prev[d.id] : d.phone || "";
-          });
-          return next;
-        });
       }
     } catch (err) {
       console.error("Error fetching G20 drivers:", err);
@@ -67,9 +62,17 @@ export default function CRMG20DriversPage() {
     }
   };
 
+  const handleStartEditPhone = (driver: G20DriverApplication) => {
+    setEditingPhoneId(driver.id);
+    setEditingPhoneValue(driver.phone || "");
+  };
+
   const handleSavePhone = async (id: string, currentSavedPhone?: string) => {
-    const draft = (phoneDrafts[id] ?? currentSavedPhone ?? "").trim();
-    if (draft === (currentSavedPhone || "").trim()) return;
+    const draft = editingPhoneValue.trim();
+    if (draft === (currentSavedPhone || "").trim()) {
+      setEditingPhoneId(null);
+      return;
+    }
 
     setSavingPhoneId(id);
     try {
@@ -81,7 +84,7 @@ export default function CRMG20DriversPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setDrivers((prev) => prev.map((d) => (d.id === id ? { ...d, phone: draft } : d)));
-        setPhoneDrafts((prev) => ({ ...prev, [id]: draft }));
+        setEditingPhoneId(null);
         setSavedPhoneId(id);
         setTimeout(() => {
           setSavedPhoneId((curr) => (curr === id ? null : curr));
@@ -359,42 +362,67 @@ export default function CRMG20DriversPage() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="tel"
-                            value={phoneDrafts[d.id] ?? d.phone ?? ""}
-                            onChange={(e) =>
-                              setPhoneDrafts((prev) => ({ ...prev, [d.id]: e.target.value }))
-                            }
-                            onBlur={() => handleSavePhone(d.id, d.phone)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.currentTarget.blur();
-                              }
-                            }}
-                            placeholder="(555) 000-0000"
-                            disabled={savingPhoneId === d.id}
-                            className="w-36 px-2.5 py-1.5 rounded-lg bg-[#f8faf8] border border-gray-200 focus:border-[#285735] focus:bg-white text-xs font-mono text-gray-800 placeholder-gray-400 focus:outline-none transition-all"
-                          />
-                          {savedPhoneId === d.id ? (
-                            <span
-                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600"
-                              title="Saved"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </span>
-                          ) : (phoneDrafts[d.id] ?? d.phone ?? "").trim() !== (d.phone || "").trim() ? (
+                        {editingPhoneId === d.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="tel"
+                              autoFocus
+                              value={editingPhoneValue}
+                              onChange={(e) => setEditingPhoneValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  handleSavePhone(d.id, d.phone);
+                                } else if (e.key === "Escape") {
+                                  setEditingPhoneId(null);
+                                }
+                              }}
+                              placeholder="(555) 000-0000"
+                              disabled={savingPhoneId === d.id}
+                              className="w-36 px-2.5 py-1.5 rounded-lg bg-white border border-[#285735] text-xs font-mono text-gray-900 placeholder-gray-400 focus:outline-none ring-2 ring-[#285735]/15"
+                            />
                             <button
                               type="button"
                               onClick={() => handleSavePhone(d.id, d.phone)}
                               disabled={savingPhoneId === d.id}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#285735] hover:bg-[#1e4329] text-white transition-colors cursor-pointer"
-                              title="Save Phone"
+                              className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-[#285735] hover:bg-[#1e4329] disabled:bg-gray-400 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                              title="Kaydet"
                             >
-                              <Save className="w-3.5 h-3.5" />
+                              <Save className="w-3 h-3 mr-1" />
+                              <span>{savingPhoneId === d.id ? "..." : "Save"}</span>
                             </button>
-                          ) : null}
-                        </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            {d.phone ? (
+                              <a
+                                href={`tel:${d.phone}`}
+                                className="font-mono text-xs font-medium text-gray-800 hover:text-[#285735] hover:underline"
+                              >
+                                {d.phone}
+                              </a>
+                            ) : (
+                              <span className="text-xs text-gray-400 italic">—</span>
+                            )}
+                            {savedPhoneId === d.id ? (
+                              <span
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold"
+                                title="Saved"
+                              >
+                                <Check className="w-3 h-3" />
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditPhone(d)}
+                                className="inline-flex items-center px-2 py-1 rounded-lg bg-gray-100 hover:bg-[#eaf4ec] hover:text-[#285735] text-gray-600 text-[11px] font-semibold transition-colors cursor-pointer"
+                                title="Edit Phone"
+                              >
+                                <Pencil className="w-3 h-3 mr-1" />
+                                <span>Edit</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap text-xs text-gray-700">
                         {d.city}, <strong className="font-mono">{d.state}</strong>
