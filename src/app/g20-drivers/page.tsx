@@ -25,6 +25,7 @@ const INITIAL_FORM_STATE = {
   lastName: "",
   dob: "",
   gender: "" as "" | "M" | "F",
+  phone: "",
   city: "",
   state: "FL",
 
@@ -81,6 +82,25 @@ export default function G20DriverApplicationPage() {
       return false;
     }
     return true;
+  };
+
+  // Format US Phone Number as (305) 555-0199
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+    let formatted = "";
+    if (digits.length === 0) {
+      formatted = "";
+    } else if (digits.length <= 3) {
+      formatted = `(${digits}`;
+    } else if (digits.length <= 6) {
+      formatted = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    } else {
+      formatted = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+    }
+    setFormData((prev) => ({ ...prev, phone: formatted }));
+    if (errorMsg && digits.length === 10) {
+      setErrorMsg(null);
+    }
   };
 
   // Format SSN as XXX-XX-XXXX
@@ -186,6 +206,12 @@ export default function G20DriverApplicationPage() {
       return;
     }
 
+    const cleanPhone = formData.phone.replace(/\D/g, "");
+    if (cleanPhone.length !== 10) {
+      setErrorMsg("Please enter a complete 10-digit phone number (e.g. (555) 000-0000).");
+      return;
+    }
+
     if (!formData.city.trim()) {
       setErrorMsg("Please enter your City.");
       return;
@@ -267,6 +293,7 @@ export default function G20DriverApplicationPage() {
           lastName: formData.lastName.trim(),
           dob: formData.dob.trim(),
           gender: formData.gender,
+          phone: formData.phone.trim(),
           city: formData.city.trim(),
           state: formData.state.trim(),
           citizen: formData.citizen,
@@ -544,6 +571,21 @@ export default function G20DriverApplicationPage() {
                           </option>
                         ))}
                       </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#444444] mb-2">
+                        Phone Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={formData.phone}
+                        onChange={handlePhoneChange}
+                        placeholder="(555) 000-0000"
+                        maxLength={14}
+                        className="w-full px-4 py-3 rounded-xl bg-[#f8faf8] border border-gray-200 text-[#222222] placeholder-gray-400 focus:outline-none focus:border-[#285735] focus:bg-white text-sm font-mono transition-all"
+                      />
                     </div>
                   </div>
                 </div>

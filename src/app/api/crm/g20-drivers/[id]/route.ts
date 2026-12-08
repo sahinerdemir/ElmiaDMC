@@ -51,7 +51,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = await req.json();
-    const updates: Partial<{ status: G20DriverStatus; notes: string }> = {};
+    const updates: Partial<{ status: G20DriverStatus; notes: string; phone: string }> = {};
 
     const validStatuses: G20DriverStatus[] = ["pending", "vetting", "cleared", "rejected"];
     if (body.status !== undefined) {
@@ -63,6 +63,10 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
     if (body.notes !== undefined) {
       updates.notes = String(body.notes);
+    }
+
+    if (body.phone !== undefined) {
+      updates.phone = String(body.phone).trim();
     }
 
     const updated = await updateG20Driver(id, updates);

@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
       lastName,
       dob,
       gender,
+      phone,
       city,
       state,
       citizen,
@@ -73,6 +74,13 @@ export async function POST(req: NextRequest) {
     if (gender !== "M" && gender !== "F") {
       return NextResponse.json({ success: false, error: "Gender (M/F) is required." }, { status: 400 });
     }
+    const cleanPhoneDigits = String(phone || "").replace(/\D/g, "");
+    if (cleanPhoneDigits.length < 10) {
+      return NextResponse.json(
+        { success: false, error: "Please enter a valid 10-digit phone number (e.g. (555) 000-0000)." },
+        { status: 400 }
+      );
+    }
     if (!city || !String(city).trim()) {
       return NextResponse.json({ success: false, error: "City is required." }, { status: 400 });
     }
@@ -133,6 +141,7 @@ export async function POST(req: NextRequest) {
       lastName: String(lastName).trim(),
       dob: String(dob).trim(),
       gender,
+      phone: String(phone).trim(),
       city: String(city).trim(),
       state: String(state).trim().toUpperCase(),
       citizen,

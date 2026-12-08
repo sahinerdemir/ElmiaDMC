@@ -112,7 +112,7 @@ export async function addG20DriverApplication(
 
 export async function updateG20Driver(
   id: string,
-  updates: Partial<Pick<G20DriverApplication, "status" | "notes">>
+  updates: Partial<Pick<G20DriverApplication, "status" | "notes" | "phone">>
 ): Promise<G20DriverApplication | null> {
   const existing = await loadFromRemote();
   const idx = existing.findIndex((d) => d.id === id);

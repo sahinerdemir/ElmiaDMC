@@ -14,7 +14,8 @@ import {
   Copy,
   Check,
   X,
-  CreditCard
+  CreditCard,
+  Save
 } from "lucide-react";
 import { G20DriverApplication, G20DriverStatus } from "@/types/g20Driver";
 import { maskSSN } from "@/data/g20Codes";
@@ -39,6 +40,9 @@ export default function CRMG20DriversPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<G20DriverStatus | "all">("all");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [phoneDrafts, setPhoneDrafts] = useState<Record<string, string>>({});
+  const [savingPhoneId, setSavingPhoneId] = useState<string | null>(null);
+  const [savedPhoneId, setSavedPhoneId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
@@ -49,11 +53,48 @@ export default function CRMG20DriversPage() {
       const data = await res.json();
       if (data.success && Array.isArray(data.drivers)) {
         setDrivers(data.drivers);
+        setPhoneDrafts((prev) => {
+          const next: Record<string, string> = {};
+          data.drivers.forEach((d: G20DriverApplication) => {
+            next[d.id] = prev[d.id] !== undefined ? prev[d.id] : d.phone || "";
+          });
+          return next;
+        });
       }
     } catch (err) {
       console.error("Error fetching G20 drivers:", err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSavePhone = async (id: string, currentSavedPhone?: string) => {
+    const draft = (phoneDrafts[id] ?? currentSavedPhone ?? "").trim();
+    if (draft === (currentSavedPhone || "").trim()) return;
+
+    setSavingPhoneId(id);
+    try {
+      const res = await fetch(`/api/crm/g20-drivers/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: draft })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDrivers((prev) => prev.map((d) => (d.id === id ? { ...d, phone: draft } : d)));
+        setPhoneDrafts((prev) => ({ ...prev, [id]: draft }));
+        setSavedPhoneId(id);
+        setTimeout(() => {
+          setSavedPhoneId((curr) => (curr === id ? null : curr));
+        }, 2000);
+      } else {
+        alert(data.error || "Failed to save phone number.");
+      }
+    } catch (err) {
+      console.error("Phone save error:", err);
+      alert("Network error.");
+    } finally {
+      setSavingPhoneId(null);
     }
   };
 
@@ -125,6 +166,7 @@ export default function CRMG20DriversPage() {
         const fullName = `${d.firstName} ${d.middleName || ""} ${d.lastName}`.toLowerCase();
         return (
           fullName.includes(q) ||
+          (d.phone || "").toLowerCase().includes(q) ||
           (d.driverLicenseNumber || "").toLowerCase().includes(q) ||
           (d.city || "").toLowerCase().includes(q) ||
           (d.state || "").toLowerCase().includes(q) ||
@@ -239,7 +281,7 @@ export default function CRMG20DriversPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, license #, city, state, country..."
+            placeholder="Search by name, phone, license #, city, state, country..."
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#f8faf8] border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-[#285735] focus:bg-white"
           />
         </div>
@@ -289,6 +331,7 @@ export default function CRMG20DriversPage() {
               <thead>
                 <tr className="bg-[#f8faf8] border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                   <th className="py-3.5 px-4">Driver Name</th>
+                  <th className="py-3.5 px-4">Phone</th>
                   <th className="py-3.5 px-4">DOB / Gender</th>
                   <th className="py-3.5 px-4">City / State</th>
                   <th className="py-3.5 px-4">Citizen / Country</th>
@@ -318,6 +361,44 @@ export default function CRMG20DriversPage() {
                             year: "numeric"
                           })}
                         </span>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="tel"
+                            value={phoneDrafts[d.id] ?? d.phone ?? ""}
+                            onChange={(e) =>
+                              setPhoneDrafts((prev) => ({ ...prev, [d.id]: e.target.value }))
+                            }
+                            onBlur={() => handleSavePhone(d.id, d.phone)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            placeholder="(555) 000-0000"
+                            disabled={savingPhoneId === d.id}
+                            className="w-36 px-2.5 py-1.5 rounded-lg bg-[#f8faf8] border border-gray-200 focus:border-[#285735] focus:bg-white text-xs font-mono text-gray-800 placeholder-gray-400 focus:outline-none transition-all"
+                          />
+                          {savedPhoneId === d.id ? (
+                            <span
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600"
+                              title="Saved"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </span>
+                          ) : (phoneDrafts[d.id] ?? d.phone ?? "").trim() !== (d.phone || "").trim() ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSavePhone(d.id, d.phone)}
+                              disabled={savingPhoneId === d.id}
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#285735] hover:bg-[#1e4329] text-white transition-colors cursor-pointer"
+                              title="Save Phone"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                            </button>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-mono text-xs text-gray-800">{d.dob}</div>

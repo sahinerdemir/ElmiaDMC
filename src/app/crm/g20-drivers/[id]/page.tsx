@@ -26,6 +26,7 @@ export default function CRMG20DriverDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [revealPII, setRevealPII] = useState(false);
   const [status, setStatus] = useState<G20DriverStatus>("pending");
+  const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -39,6 +40,7 @@ export default function CRMG20DriverDetailPage() {
         if (res.ok && data.success && data.driver) {
           setDriver(data.driver);
           setStatus(data.driver.status);
+          setPhone(data.driver.phone || "");
           setNotes(data.driver.notes || "");
         }
       } catch (err) {
@@ -57,7 +59,7 @@ export default function CRMG20DriverDetailPage() {
       const res = await fetch(`/api/crm/g20-drivers/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, notes })
+        body: JSON.stringify({ status, phone: phone.trim(), notes })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -297,6 +299,19 @@ export default function CRMG20DriverDetailPage() {
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#285735] pb-3 border-b border-gray-100">
               Vetting Status &amp; Notes
             </h2>
+
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="(555) 000-0000"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-gray-200 text-sm font-mono text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#285735] focus:bg-white"
+              />
+            </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">

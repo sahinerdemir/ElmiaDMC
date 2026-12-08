@@ -25,6 +25,9 @@ export interface G20DriverApplication {
   licenseFrontUrl: string;
   licenseBackUrl: string;
 
+  // Operational contact (optional for backwards compatibility with earlier records)
+  phone?: string;
+
   // Consent & internal CRM workflow
   certified: boolean;
   status: G20DriverStatus;

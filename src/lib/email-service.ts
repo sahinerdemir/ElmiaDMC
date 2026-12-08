@@ -599,6 +599,10 @@ export async function sendG20DriverNotificationEmail(
                   <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; font-weight: 700; color: #ffffff; font-size: 15px;">${fullName}</td>
                 </tr>
                 <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Phone Number</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #38bdf8; font-size: 14px; font-weight: 600;">${driver.phone ? `<a href="tel:${driver.phone}" style="color: #38bdf8; text-decoration: none;">${driver.phone}</a>` : "Not provided"}</td>
+                </tr>
+                <tr>
                   <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #94a3b8; font-size: 13px; text-transform: uppercase;">Location</td>
                   <td style="padding: 8px 0; border-bottom: 1px solid #1f2937; color: #e2e8f0; font-size: 14px;">${driver.city}, ${driver.state}</td>
                 </tr>
