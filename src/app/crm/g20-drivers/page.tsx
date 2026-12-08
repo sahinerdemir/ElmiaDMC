@@ -18,7 +18,6 @@ import {
   Save
 } from "lucide-react";
 import { G20DriverApplication, G20DriverStatus } from "@/types/g20Driver";
-import { maskSSN } from "@/data/g20Codes";
 
 const STATUS_LABELS: Record<G20DriverStatus, string> = {
   pending: "Pending",
@@ -332,11 +331,8 @@ export default function CRMG20DriversPage() {
                 <tr className="bg-[#f8faf8] border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                   <th className="py-3.5 px-4">Driver Name</th>
                   <th className="py-3.5 px-4">Phone</th>
-                  <th className="py-3.5 px-4">DOB / Gender</th>
                   <th className="py-3.5 px-4">City / State</th>
                   <th className="py-3.5 px-4">Citizen / Country</th>
-                  <th className="py-3.5 px-4">SSN (Masked)</th>
-                  <th className="py-3.5 px-4">License # / State</th>
                   <th className="py-3.5 px-4">DL Photos</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
@@ -400,10 +396,6 @@ export default function CRMG20DriversPage() {
                           ) : null}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs text-gray-800">{d.dob}</div>
-                        <span className="text-[11px] text-gray-500">Gender: {d.gender}</span>
-                      </td>
                       <td className="py-3.5 px-4 whitespace-nowrap text-xs text-gray-700">
                         {d.city}, <strong className="font-mono">{d.state}</strong>
                       </td>
@@ -417,15 +409,6 @@ export default function CRMG20DriversPage() {
                         >
                           {d.citizen} • {d.country}
                         </span>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-gray-600 whitespace-nowrap">
-                        {maskSSN(d.ssn)}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-mono text-xs font-semibold text-gray-900">
-                          {d.driverLicenseNumber}
-                        </div>
-                        <span className="text-[11px] text-gray-500">State: {d.licenseState}</span>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
